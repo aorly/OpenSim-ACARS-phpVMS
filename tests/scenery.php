@@ -1,0 +1,34 @@
+<?php
+require $argv[1] ?? throw new RuntimeException('Pass the phpVMS vendor/autoload.php path');
+require __DIR__.'/../modules/JetsGoAcars/Services/AcarsSceneryInventory.php';
+$app = new Illuminate\Container\Container;
+Illuminate\Container\Container::setInstance($app);
+Illuminate\Support\Facades\Facade::setFacadeApplication($app);
+$db = new Illuminate\Database\Capsule\Manager($app);
+$db->addConnection(['driver'=>'sqlite','database'=>':memory:','prefix'=>'']);
+$db->setAsGlobal();
+$app->instance('db', $db->getDatabaseManager());
+$app->instance('db.schema', $db->schema());
+function check($ok,$label){if(!$ok)throw new RuntimeException($label);}
+$svc=new Modules\JetsGoAcars\Services\AcarsSceneryInventory;
+check(!$svc->read(1)['available'],'Missing tables');
+$db->schema()->create('airports',function($t){$t->string('icao');$t->string('name');$t->string('country')->nullable();});
+$db->schema()->create('jgo_acars_pilot_scenery',function($t){$t->integer('user_id');$t->string('simulator');$t->string('icao');$t->string('tier');});
+$db->schema()->create('jgo_acars_pilot_scenery_scans',function($t){$t->integer('user_id');$t->string('simulator');$t->integer('airport_count');$t->string('scanned_at')->nullable();$t->string('updated_at')->nullable();});
+$db->table('airports')->insert(['icao'=>'LPPR','name'=>'Porto','country'=>'PT']);
+foreach(range(1,55) as $i)$db->table('jgo_acars_pilot_scenery')->insert(['user_id'=>1,'simulator'=>'msfs2024','icao'=>'A'.$i,'tier'=>'addon']);
+$db->table('jgo_acars_pilot_scenery')->insert([['user_id'=>1,'simulator'=>'msfs2024','icao'=>'LPPR','tier'=>'addon'],['user_id'=>2,'simulator'=>'msfs2020','icao'=>'LPPT','tier'=>'official']]);
+$db->table('jgo_acars_pilot_scenery_scans')->insert(['user_id'=>1,'simulator'=>'empty','airport_count'=>0,'updated_at'=>'2020-01-01']);
+$r=$svc->read(1);check($r['total']===56 && count($r['airports'])===50,'Owner pagination');
+check($r['simulators']===['empty','msfs2024'],'Owner simulators and empty scans');
+check($r['scans'][0]->stale,'Staleness');
+check($svc->read(1,['page'=>2])['airports'][0]->airport_name===null,'Unknown ICAO retained');
+check($svc->read(1,['q'=>'Porto'])['total']===1,'Name search');
+check($svc->read(1,['q'=>'%'])['total']===0,'Literal wildcard');
+check($svc->read(1,['simulator'=>'msfs2020'])['total']===0,'Other owner isolated');
+check($svc->read(1,['simulator'=>'empty'])['total']===0,'Successful empty scan');
+check($svc->read(1,['page'=>999])['page']===2,'Page clamped');
+echo "PASS scenery: missing tables, owner isolation, simulator selection, empty/stale scans, name search, literal wildcards and pagination\n";
+$compiler=new Illuminate\View\Compilers\BladeCompiler(new Illuminate\Filesystem\Filesystem,sys_get_temp_dir());
+foreach(['modules/JetsGoAcars/Resources/views/partials/scenery-tab.blade.php','modules/JetsGoAcars/Resources/views/partials/scenery-link.blade.php'] as $file) token_get_all($compiler->compileString(file_get_contents(__DIR__.'/../'.$file)),TOKEN_PARSE);
+echo "PASS Blade syntax\n";

@@ -11,12 +11,28 @@ use Illuminate\View\View;
 
 class AcarsProfileController extends Controller
 {
-    public function scenery(Request $request): View
+    public function scenery(Request $request): \Illuminate\Http\Response
     {
         /** @var User $user */
         $user = $request->user();
 
-        return view('jetsgoacars::scenery', self::loadSceneryData($user));
+        return response()->view('jetsgoacars::scenery', ['inventory' => $this->inventory($request)])->header('Cache-Control', 'private, no-store');
+    }
+
+    public function sceneryData(Request $request): \Illuminate\Http\JsonResponse
+    {
+        return response()->json($this->inventory($request))->header('Cache-Control', 'private, no-store');
+    }
+
+    private function inventory(Request $request): array
+    {
+        $filters = $request->validate([
+            'simulator' => ['nullable', 'string', 'max:32'],
+            'q' => ['nullable', 'string', 'max:100'],
+            'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
+        ]);
+        return app(\Modules\JetsGoAcars\Services\AcarsSceneryInventory::class)
+            ->read((int) $request->user()->id, $filters);
     }
 
     public function download(Request $request): View

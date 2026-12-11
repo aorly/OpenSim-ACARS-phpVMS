@@ -129,6 +129,6 @@ Run updater regression checks with the Laravel dependencies from a test host:
 php tests/updater.php /path/to/phpvms/vendor/autoload.php
 ```
 
-## Planned frontend scenery integration
+## Scenery integration
 
-See [Pilot scenery delivery plan](docs/scenery-frontend-plan.md) for the default phpVMS Blade implementation first, optional airport geometry overlays, and a separate later React adapter. Includes contracts, rollout and acceptance checks. This is a plan, not an enabled upload feature.
+The private scenery library supports default phpVMS Blade pages and an optional React adapter. See the [GitHub Wiki guide and Blade example](https://github.com/aorly/OpenSim-ACARS-phpVMS/wiki/Scenery-integration-and-Blade-example) and [delivery roadmap](https://github.com/aorly/OpenSim-ACARS-phpVMS/wiki/Pilot-scenery-delivery-to-the-frontend). Geometry delivery remains planned.

@@ -65,6 +65,7 @@ class JetsGoAcarsServiceProvider extends ServiceProvider
             ->group(function () {
                 Route::get('/download', [AcarsProfileController::class, 'download'])->name('download');
                 Route::get('/debrief/{pirep_id}', [AcarsDebriefController::class, 'show'])->name('debrief.show');
+                Route::get('/profile/scenery/data', [AcarsProfileController::class, 'sceneryData'])->name('profile.scenery.data');
                 Route::get('/profile/scenery', [AcarsProfileController::class, 'scenery'])->name('profile.scenery');
                 Route::get('/navigraph', [AcarsNavigraphController::class, 'index'])->name('navigraph.index');
                 Route::get('/navigraph/connect', [AcarsNavigraphController::class, 'connect'])->name('navigraph.connect');
@@ -91,6 +92,7 @@ class JetsGoAcarsServiceProvider extends ServiceProvider
                 Route::post('/discord', [AcarsAdminController::class, 'saveDiscord'])->name('discord.save');
             });
 
+        app(ModuleService::class)->addFrontendLink('My scenery', '/acars/profile/scenery', 'bi bi-map', true);
         app(ModuleService::class)->addAdminLink('JGO ACARS', '/admin/jetsgo-acars', 'pe-7s-radio');
     }
 }
