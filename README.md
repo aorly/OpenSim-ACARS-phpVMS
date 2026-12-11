@@ -131,4 +131,4 @@ php tests/updater.php /path/to/phpvms/vendor/autoload.php
 
 ## Planned frontend scenery integration
 
-See [Pilot scenery delivery plan](docs/scenery-frontend-plan.md) for private inventory integration, optional airport geometry overlays, API contracts, rollout and acceptance checks. This is a plan, not an enabled upload feature.
+See [Pilot scenery delivery plan](docs/scenery-frontend-plan.md) for the default phpVMS Blade implementation first, optional airport geometry overlays, and a separate later React adapter. Includes contracts, rollout and acceptance checks. This is a plan, not an enabled upload feature.
