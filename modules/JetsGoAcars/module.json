@@ -1,0 +1,14 @@
+{
+    "name": "JetsGoAcars",
+    "alias": "jetsgoacars",
+    "description": "JGO ACARS v1 API, server-driven flight rules, high-detail phase telemetry, pilot scenery sync, and dual-mode Discord hooks",
+    "keywords": ["jetsgo", "acars", "telemetry", "rules", "discord"],
+    "active": 1,
+    "order": 25,
+    "providers": [
+        "Modules\\JetsGoAcars\\Providers\\JetsGoAcarsServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}

@@ -1,0 +1,83 @@
+<?php
+
+namespace Modules\JetsGoAcars\Providers;
+
+use App\Services\ModuleService;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\ServiceProvider;
+use Modules\JetsGoAcars\Http\Controllers\Admin\AcarsAdminController;
+use Modules\JetsGoAcars\Http\Controllers\Api\BootstrapController;
+use Modules\JetsGoAcars\Http\Controllers\Api\DispatchController;
+use Modules\JetsGoAcars\Http\Controllers\Api\FlightController;
+use Modules\JetsGoAcars\Http\Controllers\Api\SceneryController;
+use Modules\JetsGoAcars\Http\Controllers\Web\AcarsDebriefController;
+use Modules\JetsGoAcars\Http\Controllers\Web\AcarsNavigraphController;
+use Modules\JetsGoAcars\Http\Controllers\Web\AcarsProfileController;
+use Modules\JetsGoAcars\Http\Middleware\AcarsCorsMiddleware;
+
+class JetsGoAcarsServiceProvider extends ServiceProvider
+{
+    public function register(): void
+    {
+        $this->mergeConfigFrom(__DIR__.'/../Config/config.php', 'jetsgoacars');
+    }
+
+    public function boot(): void
+    {
+        $this->loadViewsFrom(__DIR__.'/../Resources/views', 'jetsgoacars');
+        $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+
+        $prefix = trim((string) config('jetsgoacars.api_prefix', 'api/v1/acars'), '/');
+
+        Route::middleware([AcarsCorsMiddleware::class, 'api', 'api.auth'])
+            ->prefix($prefix)
+            ->name('jetsgoacars.api.')
+            ->group(function () {
+                Route::get('/bootstrap', [BootstrapController::class, 'bootstrap'])->name('bootstrap');
+                Route::get('/rules', [BootstrapController::class, 'rules'])->name('rules');
+                Route::get('/airac/manifest', [BootstrapController::class, 'airacManifest'])->name('airac.manifest');
+                Route::get('/airac/pack', [BootstrapController::class, 'airacPack'])->name('airac.pack');
+                Route::get('/airac/clearance', [BootstrapController::class, 'clearance'])->name('airac.clearance');
+                Route::get('/dispatch/active', [DispatchController::class, 'active'])->name('dispatch.active');
+                Route::get('/stand', [SceneryController::class, 'nearestStand'])->name('stand.nearest');
+                Route::get('/pilot/scenery', [SceneryController::class, 'list'])->name('pilot.scenery.list');
+                Route::post('/pilot/scenery', [SceneryController::class, 'sync'])->name('pilot.scenery');
+
+                Route::post('/flights/start', [FlightController::class, 'start'])->name('flights.start');
+                Route::post('/flights/{pirep_id}/position', [FlightController::class, 'position'])->name('flights.position');
+                Route::post('/flights/{pirep_id}/finish', [FlightController::class, 'finish'])->name('flights.finish');
+                Route::post('/flights/{pirep_id}/cancel', [FlightController::class, 'cancel'])->name('flights.cancel');
+            });
+
+        Route::middleware(['web', 'auth'])
+            ->prefix('acars')
+            ->name('jetsgoacars.')
+            ->group(function () {
+                Route::get('/download', [AcarsProfileController::class, 'download'])->name('download');
+                Route::get('/debrief/{pirep_id}', [AcarsDebriefController::class, 'show'])->name('debrief.show');
+                Route::get('/profile/scenery', [AcarsProfileController::class, 'scenery'])->name('profile.scenery');
+                Route::get('/navigraph', [AcarsNavigraphController::class, 'index'])->name('navigraph.index');
+                Route::get('/navigraph/connect', [AcarsNavigraphController::class, 'connect'])->name('navigraph.connect');
+                Route::get('/navigraph/callback', [AcarsNavigraphController::class, 'callback'])->name('navigraph.callback');
+                Route::post('/navigraph/disconnect', [AcarsNavigraphController::class, 'disconnect'])->name('navigraph.disconnect');
+            });
+
+        Route::middleware(['web', 'auth', 'role:admin'])
+            ->prefix('admin/jetsgo-acars')
+            ->name('jetsgoacars.admin.')
+            ->group(function () {
+                Route::get('/', [AcarsAdminController::class, 'index'])->name('index');
+                Route::post('/install', [AcarsAdminController::class, 'install'])->name('install');
+                Route::get('/rules/export', [AcarsAdminController::class, 'exportRules'])->name('rules.export');
+                Route::post('/briefings/reconcile', [AcarsAdminController::class, 'reconcileBriefings'])->name('briefings.reconcile');
+                Route::post('/rules/seed', [AcarsAdminController::class, 'seedDefaults'])->name('rules.seed');
+                Route::post('/rules', [AcarsAdminController::class, 'storeRule'])->name('rules.store');
+                Route::post('/rules/{rule}/toggle', [AcarsAdminController::class, 'toggleRule'])->name('rules.toggle');
+                Route::delete('/rules/{rule}', [AcarsAdminController::class, 'deleteRule'])->name('rules.delete');
+                Route::post('/branding', [AcarsAdminController::class, 'saveBranding'])->name('branding.save');
+                Route::post('/discord', [AcarsAdminController::class, 'saveDiscord'])->name('discord.save');
+            });
+
+        app(ModuleService::class)->addAdminLink('JGO ACARS', '/admin/jetsgo-acars', 'pe-7s-radio');
+    }
+}

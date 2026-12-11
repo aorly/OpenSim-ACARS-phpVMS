@@ -1,0 +1,617 @@
+{
+    "version": "operational-v1-2026-12-02",
+    "base_score": 100,
+    "rules": [
+        {
+            "id": "max_speed_below_10k",
+            "name": "Airspeed above 260 kt below 10,000 ft",
+            "enabled": true,
+            "phases": [
+                "climb",
+                "cruise",
+                "descent",
+                "approach",
+                "go_around"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "altitude_msl_ft",
+                        "op": "lt",
+                        "value": 10000
+                    },
+                    {
+                        "metric": "ias_kt",
+                        "op": "gt",
+                        "value": 260
+                    },
+                    {
+                        "metric": "is_paused",
+                        "op": "eq",
+                        "value": false
+                    },
+                    {
+                        "metric": "on_ground",
+                        "op": "eq",
+                        "value": false
+                    }
+                ]
+            },
+            "points": -5,
+            "severity": "penalty",
+            "min_duration_sec": 10,
+            "cooldown_sec": 86400,
+            "sort_order": 10
+        },
+        {
+            "id": "landing_lights_below_10k",
+            "name": "Landing lights below 10,000 ft",
+            "enabled": true,
+            "phases": [
+                "takeoff",
+                "climb",
+                "cruise",
+                "descent",
+                "approach",
+                "go_around",
+                "landing"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "altitude_msl_ft",
+                        "op": "lt",
+                        "value": 10000
+                    },
+                    {
+                        "metric": "landing_lights_on",
+                        "op": "eq",
+                        "value": false
+                    },
+                    {
+                        "metric": "is_paused",
+                        "op": "eq",
+                        "value": false
+                    },
+                    {
+                        "metric": "on_ground",
+                        "op": "eq",
+                        "value": false
+                    }
+                ]
+            },
+            "points": -2,
+            "severity": "penalty",
+            "min_duration_sec": 15,
+            "cooldown_sec": 86400,
+            "sort_order": 20
+        },
+        {
+            "id": "hard_landing",
+            "name": "Touchdown severity review",
+            "enabled": true,
+            "phases": [
+                "landing"
+            ],
+            "condition": {
+                "any": [
+                    {
+                        "metric": "touchdown_vs_fpm",
+                        "op": "lt",
+                        "value": -500
+                    },
+                    {
+                        "metric": "touchdown_g_force",
+                        "op": "gt",
+                        "value": 2.1
+                    }
+                ]
+            },
+            "points": -15,
+            "severity": "penalty",
+            "min_duration_sec": 0,
+            "cooldown_sec": 86400,
+            "sort_order": 30
+        },
+        {
+            "id": "no_in_flight_refuel",
+            "name": "Unexpected fuel added in flight — review",
+            "enabled": true,
+            "phases": [
+                "takeoff",
+                "climb",
+                "cruise",
+                "descent",
+                "approach",
+                "go_around",
+                "landing"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "unexpected_fuel_added_kg",
+                        "op": "gt",
+                        "value": 150
+                    },
+                    {
+                        "metric": "on_ground",
+                        "op": "eq",
+                        "value": false
+                    },
+                    {
+                        "metric": "is_paused",
+                        "op": "eq",
+                        "value": false
+                    }
+                ]
+            },
+            "points": -10,
+            "severity": "warning",
+            "min_duration_sec": 0,
+            "cooldown_sec": 86400,
+            "sort_order": 40
+        },
+        {
+            "id": "taxi_speed_high",
+            "name": "Sustained fast taxi",
+            "enabled": true,
+            "phases": [
+                "taxi_out",
+                "taxi_in"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "on_ground",
+                        "op": "eq",
+                        "value": true
+                    },
+                    {
+                        "metric": "gs_kt",
+                        "op": "gt",
+                        "value": 35
+                    },
+                    {
+                        "metric": "pushback_active",
+                        "op": "eq",
+                        "value": false
+                    },
+                    {
+                        "metric": "is_paused",
+                        "op": "eq",
+                        "value": false
+                    }
+                ]
+            },
+            "points": -2,
+            "severity": "penalty",
+            "min_duration_sec": 15,
+            "cooldown_sec": 86400,
+            "sort_order": 50
+        },
+        {
+            "id": "parking_brake_taxi",
+            "name": "Parking brake while moving",
+            "enabled": true,
+            "phases": [
+                "taxi_out",
+                "taxi_in"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "parking_brake",
+                        "op": "eq",
+                        "value": true
+                    },
+                    {
+                        "metric": "gs_kt",
+                        "op": "gt",
+                        "value": 5
+                    },
+                    {
+                        "metric": "is_paused",
+                        "op": "eq",
+                        "value": false
+                    }
+                ]
+            },
+            "points": -2,
+            "severity": "penalty",
+            "min_duration_sec": 5,
+            "cooldown_sec": 86400,
+            "sort_order": 60
+        },
+        {
+            "id": "stall_warning",
+            "name": "Sustained stall warning",
+            "enabled": true,
+            "phases": [
+                "takeoff",
+                "climb",
+                "cruise",
+                "descent",
+                "approach",
+                "go_around",
+                "landing"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "stall_warning",
+                        "op": "eq",
+                        "value": true
+                    },
+                    {
+                        "metric": "on_ground",
+                        "op": "eq",
+                        "value": false
+                    },
+                    {
+                        "metric": "is_paused",
+                        "op": "eq",
+                        "value": false
+                    }
+                ]
+            },
+            "points": -5,
+            "severity": "penalty",
+            "min_duration_sec": 3,
+            "cooldown_sec": 86400,
+            "sort_order": 70
+        },
+        {
+            "id": "overspeed_warning",
+            "name": "Aircraft overspeed warning",
+            "enabled": true,
+            "phases": [
+                "takeoff",
+                "climb",
+                "cruise",
+                "descent",
+                "approach",
+                "go_around",
+                "landing"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "overspeed_warning",
+                        "op": "eq",
+                        "value": true
+                    },
+                    {
+                        "metric": "on_ground",
+                        "op": "eq",
+                        "value": false
+                    },
+                    {
+                        "metric": "is_paused",
+                        "op": "eq",
+                        "value": false
+                    }
+                ]
+            },
+            "points": 0,
+            "severity": "info",
+            "min_duration_sec": 5,
+            "cooldown_sec": 86400,
+            "sort_order": 80
+        },
+        {
+            "id": "bank_low_altitude",
+            "name": "Large bank at low height — review",
+            "enabled": true,
+            "phases": [
+                "climb",
+                "approach",
+                "go_around"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "altitude_agl_ft",
+                        "op": "lt",
+                        "value": 1000
+                    },
+                    {
+                        "metric": "altitude_agl_ft",
+                        "op": "gt",
+                        "value": 100
+                    },
+                    {
+                        "metric": "abs_bank_deg",
+                        "op": "gt",
+                        "value": 35
+                    },
+                    {
+                        "metric": "is_paused",
+                        "op": "eq",
+                        "value": false
+                    }
+                ]
+            },
+            "points": 0,
+            "severity": "info",
+            "min_duration_sec": 5,
+            "cooldown_sec": 86400,
+            "sort_order": 90
+        },
+        {
+            "id": "descent_rate_low",
+            "name": "High descent rate on approach — review",
+            "enabled": true,
+            "phases": [
+                "approach"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "altitude_agl_ft",
+                        "op": "lt",
+                        "value": 1000
+                    },
+                    {
+                        "metric": "altitude_agl_ft",
+                        "op": "gt",
+                        "value": 200
+                    },
+                    {
+                        "metric": "vs_fpm",
+                        "op": "lt",
+                        "value": -1200
+                    },
+                    {
+                        "metric": "is_paused",
+                        "op": "eq",
+                        "value": false
+                    }
+                ]
+            },
+            "points": 0,
+            "severity": "info",
+            "min_duration_sec": 5,
+            "cooldown_sec": 86400,
+            "sort_order": 100
+        },
+        {
+            "id": "negative_g",
+            "name": "Negative G excursion — review",
+            "enabled": true,
+            "phases": [
+                "takeoff",
+                "climb",
+                "cruise",
+                "descent",
+                "approach",
+                "go_around",
+                "landing"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "g_force",
+                        "op": "lt",
+                        "value": 0
+                    },
+                    {
+                        "metric": "on_ground",
+                        "op": "eq",
+                        "value": false
+                    },
+                    {
+                        "metric": "is_paused",
+                        "op": "eq",
+                        "value": false
+                    }
+                ]
+            },
+            "points": 0,
+            "severity": "info",
+            "min_duration_sec": 2,
+            "cooldown_sec": 86400,
+            "sort_order": 110
+        },
+        {
+            "id": "slew_in_flight",
+            "name": "Slew used airborne — review",
+            "enabled": true,
+            "phases": [
+                "takeoff",
+                "climb",
+                "cruise",
+                "descent",
+                "approach",
+                "go_around",
+                "landing"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "is_slew",
+                        "op": "eq",
+                        "value": true
+                    },
+                    {
+                        "metric": "on_ground",
+                        "op": "eq",
+                        "value": false
+                    }
+                ]
+            },
+            "points": 0,
+            "severity": "info",
+            "min_duration_sec": 2,
+            "cooldown_sec": 86400,
+            "sort_order": 120
+        },
+        {
+            "id": "simulation_rate_high",
+            "name": "Accelerated simulation — review",
+            "enabled": true,
+            "phases": [
+                "takeoff",
+                "climb",
+                "cruise",
+                "descent",
+                "approach",
+                "go_around",
+                "landing"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "sim_rate",
+                        "op": "gt",
+                        "value": 1.1
+                    },
+                    {
+                        "metric": "is_paused",
+                        "op": "eq",
+                        "value": false
+                    }
+                ]
+            },
+            "points": 0,
+            "severity": "info",
+            "min_duration_sec": 10,
+            "cooldown_sec": 86400,
+            "sort_order": 130
+        },
+        {
+            "id": "crash_reported",
+            "name": "Simulator crash flag — review",
+            "enabled": true,
+            "phases": [
+                "takeoff",
+                "climb",
+                "cruise",
+                "descent",
+                "approach",
+                "go_around",
+                "landing"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "crash_flag",
+                        "op": "eq",
+                        "value": true
+                    }
+                ]
+            },
+            "points": 0,
+            "severity": "info",
+            "min_duration_sec": 0,
+            "cooldown_sec": 86400,
+            "sort_order": 140
+        },
+        {
+            "id": "wrong_arrival_airport",
+            "name": "Arrival away from booked destination",
+            "enabled": true,
+            "phases": [
+                "taxi_in",
+                "shutdown"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "landed_at_destination",
+                        "op": "eq",
+                        "value": false
+                    },
+                    {
+                        "metric": "arrival_distance_nm",
+                        "op": "gt",
+                        "value": 5
+                    }
+                ]
+            },
+            "points": 0,
+            "severity": "info",
+            "min_duration_sec": 0,
+            "cooldown_sec": 86400,
+            "sort_order": 150
+        },
+        {
+            "id": "bounce_review",
+            "name": "Bounce recorded — review",
+            "enabled": true,
+            "phases": [
+                "landing",
+                "taxi_in"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "bounce_count",
+                        "op": "gt",
+                        "value": 0
+                    }
+                ]
+            },
+            "points": 0,
+            "severity": "info",
+            "min_duration_sec": 0,
+            "cooldown_sec": 86400,
+            "sort_order": 160
+        },
+        {
+            "id": "go_around_review",
+            "name": "Go-around recorded",
+            "enabled": true,
+            "phases": [
+                "go_around",
+                "landing",
+                "taxi_in"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "go_around_count",
+                        "op": "gt",
+                        "value": 0
+                    }
+                ]
+            },
+            "points": 0,
+            "severity": "info",
+            "min_duration_sec": 0,
+            "cooldown_sec": 86400,
+            "sort_order": 170
+        },
+        {
+            "id": "pushback_speed_high",
+            "name": "Excessive pushback speed",
+            "enabled": true,
+            "phases": [
+                "pushback"
+            ],
+            "condition": {
+                "all": [
+                    {
+                        "metric": "pushback_active",
+                        "op": "eq",
+                        "value": true
+                    },
+                    {
+                        "metric": "gs_kt",
+                        "op": "gt",
+                        "value": 8
+                    },
+                    {
+                        "metric": "is_paused",
+                        "op": "eq",
+                        "value": false
+                    }
+                ]
+            },
+            "points": 0,
+            "severity": "info",
+            "min_duration_sec": 8,
+            "cooldown_sec": 86400,
+            "sort_order": 180
+        }
+    ]
+}
