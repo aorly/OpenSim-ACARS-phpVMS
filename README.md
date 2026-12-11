@@ -128,3 +128,7 @@ Run updater regression checks with the Laravel dependencies from a test host:
 ```sh
 php tests/updater.php /path/to/phpvms/vendor/autoload.php
 ```
+
+## Planned frontend scenery integration
+
+See [Pilot scenery delivery plan](docs/scenery-frontend-plan.md) for private inventory integration, optional airport geometry overlays, API contracts, rollout and acceptance checks. This is a plan, not an enabled upload feature.
