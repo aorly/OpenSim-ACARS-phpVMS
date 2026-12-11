@@ -2,8 +2,6 @@
 
 namespace Modules\JetsGoAcars\Http\Controllers\Api;
 
-use Modules\AiracManager\Services\AiracDataService;
-
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,41 +18,6 @@ class BootstrapController extends Controller
         private readonly AcarsAiracPackService $airacPackService,
         private readonly AcarsNavigraphService $navigraphService,
     ) {
-    }
-
-    public function clearance(Request $request): JsonResponse
-    {
-        $input = $request->validate([
-            'icao' => ['required', 'string', 'regex:/^[A-Z0-9]{3,4}$/D'],
-            'fix' => ['sometimes', 'string', 'regex:/^[A-Z0-9]{2,7}$/D'],
-        ]);
-        if (!class_exists(AiracDataService::class) || !($db = AiracDataService::getConnection())) {
-            return response()->json(['message' => 'AIRAC unavailable'], 503);
-        }
-        $data = ['icao' => $input['icao'], 'cycle' => AiracDataService::getMetadata()['cycle'] ?? null];
-        if (!isset($input['fix'])) {
-            $station = AiracDataService::getStationProcedures($input['icao']);
-            foreach (['runways', 'sids', 'stars', 'approaches'] as $group) {
-                $data[$group] = array_map(static fn ($row) => array_intersect_key($row,
-                    array_flip(['name', 'runway_name', 'type', 'arinc_name'])), $station[$group] ?? []);
-            }
-        } else {
-            $data['fixes'] = [];
-            foreach (['waypoint', 'vor', 'ndb'] as $table) {
-                $exists = $db->prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?");
-                $exists->execute([$table]);
-                if (!$exists->fetchColumn()) {
-                    continue;
-                }
-                $query = $db->prepare("SELECT ident, region, laty AS lat, lonx AS lon FROM $table
-                    WHERE ident GLOB ? ORDER BY ident, region LIMIT 20");
-                $query->execute([$input['fix'].'*']);
-                foreach ($query->fetchAll(\PDO::FETCH_ASSOC) as $fix) {
-                    $data['fixes'][] = ['kind' => $table] + $fix;
-                }
-            }
-        }
-        return response()->json($data);
     }
 
     public function bootstrap(Request $request): JsonResponse

@@ -96,4 +96,35 @@ Blade compilation, database migrations, permissions and flight lifecycle behavio
 
 ## Distribution
 
-This repository starts private. Redistribution licensing has not been selected. Third-party services, trademarks and navigation datasets retain their respective terms.
+This repository is public. Redistribution licensing has not been selected. Third-party services, trademarks and navigation datasets retain their respective terms.
+
+## Management and updates
+
+The Overview, Recordings and Updates sections provide client contact receipts, report inspection and signed module updates.
+
+- Client versions come from the client request header. They are reported information.
+- Submission receipts begin when this module version is installed. Each report shows its latest attempt, including accepted retries.
+- The diagnostic viewer reads one recording on request, checks storage, and reports phase sample counts, available measurements and recording limits.
+- The scheduler runs `acars:check-updates` every six hours. The existing phpVMS `schedule:run` cron must be healthy. The Updates page shows the timestamp of the last actual check.
+- Administrators explicitly install stable releases. The initial installer supports PHP 8.1+, phpVMS 7 and Laravel 10, with OpenSSL and ZIP extensions.
+- Package signatures, archive checksums, file hashes, local modifications, migration hashes, permissions and active/paused flights are checked before replacement.
+- The installer backs up affected files, blocks concurrent module requests during installation, clears Laravel caches and records the result. Its checks verify files, PHP/Blade parsing and cache refresh. Verify a pilot connection after deployment.
+- Releases changing database migrations, removing tracked files or changing the signing key require a manual upgrade.
+- An interrupted replacement leaves maintenance active until recovery. Use the admin recovery action or `php artisan acars:restore-update`. If Laravel cannot boot, see `scripts/recover-update.php` and its usage message.
+- Back up `storage/app/jetsgo-acars/management`. It contains update history, backups and client/submission receipts.
+
+### First installation from a release
+
+Download both `acars-module.zip` and `acars-release.json` from the same GitHub release. Deploy the ZIP into the phpVMS root and place the signed JSON at `modules/JetsGoAcars/release.json`. This is the baseline the updater uses to detect local modifications. Install migrations as described above.
+
+### Creating a signed release
+
+Update the module version in `module.json`, run checks, then supply the private PEM key using `ACARS_MODULE_SIGNING_KEY` and run `php scripts/package-release.php`. The output is a verified ZIP and signed release manifest in `dist/`. Attach both files to a stable GitHub release tagged `vX.Y.Z`. Publish only after review. The signing key must stay outside the repository and server; the public verification key ships in `Config/update-public.pub`.
+
+The package script declares no database changes. The installer independently compares migration files with the installed baseline and refuses changes regardless of that declaration.
+
+Run updater regression checks with the Laravel dependencies from a test host:
+
+```sh
+php tests/updater.php /path/to/phpvms/vendor/autoload.php
+```

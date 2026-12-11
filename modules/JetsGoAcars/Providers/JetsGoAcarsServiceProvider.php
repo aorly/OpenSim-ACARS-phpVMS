@@ -14,6 +14,11 @@ use Modules\JetsGoAcars\Http\Controllers\Web\AcarsDebriefController;
 use Modules\JetsGoAcars\Http\Controllers\Web\AcarsNavigraphController;
 use Modules\JetsGoAcars\Http\Controllers\Web\AcarsProfileController;
 use Modules\JetsGoAcars\Http\Middleware\AcarsCorsMiddleware;
+use Modules\JetsGoAcars\Http\Middleware\AcarsMaintenanceMiddleware;
+use Modules\JetsGoAcars\Http\Middleware\AcarsDiagnosticsMiddleware;
+use Modules\JetsGoAcars\Http\Controllers\Admin\AcarsManagementController;
+use Modules\JetsGoAcars\Console\CheckUpdates;
+use Modules\JetsGoAcars\Console\RestoreUpdate;
 
 class JetsGoAcarsServiceProvider extends ServiceProvider
 {
@@ -26,10 +31,16 @@ class JetsGoAcarsServiceProvider extends ServiceProvider
     {
         $this->loadViewsFrom(__DIR__.'/../Resources/views', 'jetsgoacars');
         $this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+        if ($this->app->runningInConsole()) {
+            $this->commands([CheckUpdates::class, RestoreUpdate::class]);
+        }
+        $this->callAfterResolving(\Illuminate\Console\Scheduling\Schedule::class, function ($schedule) {
+            $schedule->command('acars:check-updates')->everySixHours()->withoutOverlapping();
+        });
 
         $prefix = trim((string) config('jetsgoacars.api_prefix', 'api/v1/acars'), '/');
 
-        Route::middleware([AcarsCorsMiddleware::class, 'api', 'api.auth'])
+        Route::middleware([AcarsCorsMiddleware::class, 'api', 'api.auth', AcarsMaintenanceMiddleware::class, AcarsDiagnosticsMiddleware::class])
             ->prefix($prefix)
             ->name('jetsgoacars.api.')
             ->group(function () {
@@ -37,7 +48,6 @@ class JetsGoAcarsServiceProvider extends ServiceProvider
                 Route::get('/rules', [BootstrapController::class, 'rules'])->name('rules');
                 Route::get('/airac/manifest', [BootstrapController::class, 'airacManifest'])->name('airac.manifest');
                 Route::get('/airac/pack', [BootstrapController::class, 'airacPack'])->name('airac.pack');
-                Route::get('/airac/clearance', [BootstrapController::class, 'clearance'])->name('airac.clearance');
                 Route::get('/dispatch/active', [DispatchController::class, 'active'])->name('dispatch.active');
                 Route::get('/stand', [SceneryController::class, 'nearestStand'])->name('stand.nearest');
                 Route::get('/pilot/scenery', [SceneryController::class, 'list'])->name('pilot.scenery.list');
@@ -49,7 +59,7 @@ class JetsGoAcarsServiceProvider extends ServiceProvider
                 Route::post('/flights/{pirep_id}/cancel', [FlightController::class, 'cancel'])->name('flights.cancel');
             });
 
-        Route::middleware(['web', 'auth'])
+        Route::middleware(['web', 'auth', AcarsMaintenanceMiddleware::class])
             ->prefix('acars')
             ->name('jetsgoacars.')
             ->group(function () {
@@ -62,11 +72,14 @@ class JetsGoAcarsServiceProvider extends ServiceProvider
                 Route::post('/navigraph/disconnect', [AcarsNavigraphController::class, 'disconnect'])->name('navigraph.disconnect');
             });
 
-        Route::middleware(['web', 'auth', 'role:admin'])
+        Route::middleware(['web', 'auth', 'role:admin', AcarsMaintenanceMiddleware::class])
             ->prefix('admin/jetsgo-acars')
             ->name('jetsgoacars.admin.')
             ->group(function () {
                 Route::get('/', [AcarsAdminController::class, 'index'])->name('index');
+                Route::post('/updates/check', [AcarsManagementController::class, 'check'])->middleware('throttle:6,1')->name('updates.check');
+                Route::post('/updates/install', [AcarsManagementController::class, 'install'])->middleware('throttle:2,1')->name('updates.install');
+                Route::post('/updates/rollback', [AcarsManagementController::class, 'rollback'])->middleware('throttle:2,1')->name('updates.rollback');
                 Route::post('/install', [AcarsAdminController::class, 'install'])->name('install');
                 Route::get('/rules/export', [AcarsAdminController::class, 'exportRules'])->name('rules.export');
                 Route::post('/briefings/reconcile', [AcarsAdminController::class, 'reconcileBriefings'])->name('briefings.reconcile');

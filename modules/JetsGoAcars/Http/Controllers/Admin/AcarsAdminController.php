@@ -24,8 +24,19 @@ class AcarsAdminController extends Controller
     ) {
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        $input = $request->validate(['recording' => ['nullable','string','regex:/^[A-Za-z0-9-]{1,36}$/D']]);
+        $diagnostics = app(\Modules\JetsGoAcars\Services\AcarsDiagnostics::class);
+        $recording = null;
+        $recordingError = null;
+        if (!empty($input['recording'])) {
+            try {
+                $recording = $diagnostics->inspect($input['recording']);
+            } catch (\Throwable $exception) {
+                $recordingError = 'This recording could not be inspected. It may be missing, damaged or too large.';
+            }
+        }
         $hasRulesTable = Schema::hasTable('jgo_acars_rules') && Schema::hasTable('jgo_acars_navigraph_tokens');
         $rules = Schema::hasTable('jgo_acars_rules')
             ? AcarsRule::query()->orderBy('sort_order')->orderBy('id')->get()
@@ -42,6 +53,11 @@ class AcarsAdminController extends Controller
 
         return view('jetsgoacars::admin.index', [
             'hasRulesTable' => $hasRulesTable,
+            'health' => $diagnostics->overview(),
+            'recordings' => $diagnostics->recordings(),
+            'recording' => $recording,
+            'recordingError' => $recordingError,
+            'updates' => app(\Modules\JetsGoAcars\Services\AcarsUpdateService::class)->status(),
             'branding' => app(AcarsBranding::class)->read(),
             'rules' => $rules,
             'catalog' => new AcarsRuleCatalog,

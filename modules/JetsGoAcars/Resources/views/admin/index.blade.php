@@ -32,11 +32,23 @@
 
 <div id="acars-management">
     <nav class="acars-section-nav" aria-label="ACARS settings">
+        <a href="#overview" data-acars-section="overview">Overview</a>
+        <a href="#recordings" data-acars-section="recordings">Recordings</a>
         <a href="#flight-rules" data-acars-section="flight-rules">Flight rules <small>{{ $rules->where('enabled', true)->count() }} active</small></a>
         <a href="#branding" data-acars-section="branding">Branding</a>
         <a href="#discord" data-acars-section="discord">Discord</a>
         <a href="#scenery" data-acars-section="scenery">Scenery</a>
+        <a href="#updates" data-acars-section="updates">Updates</a>
     </nav>
+    <section id="overview" data-acars-panel aria-label="System overview">
+        @include('jetsgoacars::admin.overview')
+    </section>
+    <section id="recordings" data-acars-panel aria-label="Recording diagnostics">
+        @include('jetsgoacars::admin.recordings')
+    </section>
+    <section id="updates" data-acars-panel aria-label="Module updates">
+        @include('jetsgoacars::admin.updates')
+    </section>
     <section id="flight-rules" data-acars-panel aria-label="Flight rules">
         @include('jetsgoacars::admin.rules')
     </section>
@@ -97,6 +109,10 @@
 .acars-section-nav {display:flex;flex-wrap:wrap;gap:6px;margin:0 0 24px;padding:6px;background:var(--jga-surface,#fff);border-radius:10px}
 .acars-section-nav a {display:flex;align-items:center;gap:10px;min-height:44px;padding:10px 18px;border-radius:6px;color:var(--jga-ink,#172a42);font-weight:600;text-decoration:none}
 .acars-section-nav a:hover {background:var(--jga-soft,#f1f3f8)}
+.acars-release-notes {white-space:pre-wrap;overflow-wrap:anywhere;max-height:300px;overflow:auto;background:var(--jga-soft,#f1f3f8);color:inherit;padding:16px}
+.acars-update-form {margin-top:24px}
+.acars-update-form .btn {margin-top:12px}
+.acars-recording-detail {padding:16px;margin-bottom:24px;background:var(--jga-soft,#f1f3f8);border-radius:8px}
 .acars-section-nav a[aria-current="page"] {background:var(--jga-ink,#172a42);color:var(--jga-surface,#fff)}
 .acars-section-nav a:focus-visible {outline:3px solid var(--jga-focus,#230c93);outline-offset:3px}
 #acars-management [hidden] {display:none!important}
@@ -117,7 +133,7 @@
     let saved = '';
     try { saved = sessionStorage.getItem(key); } catch (_) {}
     function show(id) {
-        if (!valid(id)) id = 'flight-rules';
+        if (!valid(id)) id = 'overview';
         panels.forEach(panel => { panel.hidden = panel.id !== id; });
         links.forEach(link => {
             if (link.dataset.acarsSection === id) link.setAttribute('aria-current', 'page');
@@ -127,6 +143,8 @@
     }
     @php
         $acarsErrorSection = $errors->hasAny(['app_name','airline_name','emblem_color','logo','remove_logo']) ? 'branding' : (old('rule_key') ? 'flight-rules' : '');
+        if ($errors->hasAny(['updates','version','confirm'])) $acarsErrorSection = 'updates';
+        if (request()->filled('recording') || request()->filled('recordings_page')) $acarsErrorSection = 'recordings';
     @endphp
     const errorSection = @json($acarsErrorSection);
     show(errorSection || (valid(location.hash.slice(1)) ? location.hash.slice(1) : saved));
