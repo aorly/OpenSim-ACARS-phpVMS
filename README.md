@@ -1,5 +1,7 @@
 # OpenSim ACARS for phpVMS
 
+[Join OpenSim on Discord](https://discord.gg/gE32mte4E) for phpVMS integration help, testing and bug reports.
+
 The phpVMS server module for OpenSim ACARS. It provides authenticated dispatch and flight tracking endpoints, detailed telemetry storage, a flight-rule manager, desktop branding, scenery synchronization and airline integrations.
 
 The desktop client is maintained in [OpenSim-Acars](https://github.com/aorly/OpenSim-Acars).
