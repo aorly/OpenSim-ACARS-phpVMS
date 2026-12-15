@@ -7,16 +7,16 @@ if (!is_file($autoload)) {
 }
 require $autoload;
 foreach (['AcarsManagementStore','AcarsRelease','AcarsDiagnostics','AcarsUpdateService'] as $name) {
-    require __DIR__.'/../modules/JetsGoAcars/Services/'.$name.'.php';
+    require __DIR__.'/../modules/OpenSimAcarsServer/Services/'.$name.'.php';
 }
 
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Http;
-use Modules\JetsGoAcars\Services\AcarsDiagnostics;
-use Modules\JetsGoAcars\Services\AcarsManagementStore;
-use Modules\JetsGoAcars\Services\AcarsRelease;
-use Modules\JetsGoAcars\Services\AcarsUpdateService;
+use Modules\OpenSimAcarsServer\Services\AcarsDiagnostics;
+use Modules\OpenSimAcarsServer\Services\AcarsManagementStore;
+use Modules\OpenSimAcarsServer\Services\AcarsRelease;
+use Modules\OpenSimAcarsServer\Services\AcarsUpdateService;
 
 function expect(bool $condition, string $message): void
 {
@@ -36,7 +36,7 @@ function rejected(callable $action, string $message): void
 }
 
 $root = sys_get_temp_dir().'/au-'.bin2hex(random_bytes(3));
-foreach (['modules/JetsGoAcars/Config','modules/JetsGoAcars/Services','modules/JetsGoAcars/Providers','modules/JetsGoAcars/Database/Migrations','public/jetsgo/css','public/jetsgo/js','storage/framework/views'] as $dir) {
+foreach (['modules/OpenSimAcarsServer/Config','modules/OpenSimAcarsServer/Services','modules/OpenSimAcarsServer/Providers','modules/OpenSimAcarsServer/Database/Migrations','public/jetsgo/css','public/jetsgo/js','storage/framework/views'] as $dir) {
     mkdir($root.'/'.$dir, 0777, true);
 }
 $app = new Application($root);
@@ -71,9 +71,9 @@ function releaseFixture(string $version, $key, string $publicKey, string $root, 
     $files = [
         AcarsRelease::MODULE.'Config/update-public.pub' => $publicKey,
         AcarsRelease::MODULE.'Database/Migrations/test.php' => '<?php // '.($migration ? 'changed' : 'unchanged'),
-        AcarsRelease::MODULE.'Providers/JetsGoAcarsServiceProvider.php' => '<?php // provider '.$version,
+        AcarsRelease::MODULE.'Providers/OpenSimAcarsServerServiceProvider.php' => '<?php // provider '.$version,
         AcarsRelease::MODULE.'Services/Test.php' => '<?php return "'.$version.'";',
-        AcarsRelease::MODULE.'module.json' => json_encode(['name'=>'JetsGoAcars','version'=>$version]),
+        AcarsRelease::MODULE.'module.json' => json_encode(['name'=>'OpenSimAcarsServer','version'=>$version]),
     ];
     $path = $root.'/fixture-'.bin2hex(random_bytes(4)).'.zip';
     $zip = new ZipArchive;
@@ -120,7 +120,7 @@ expect(count(AcarsRelease::files($next['path'],$next['manifest']))===5,'Archive 
 $tampered=json_decode($next['envelope'],true);
 $tampered['manifest']=base64_encode('{}');
 rejected(fn()=>AcarsRelease::manifest(json_encode($tampered),$publicKey),'signature');
-foreach (['../.env','modules/JetsGoAcars/../../.env','modules/JetsGoAcars/.env','public/index.php','modules/JetsGoAcars/release.json'] as $path) {
+foreach (['../.env','modules/OpenSimAcarsServer/../../.env','modules/OpenSimAcarsServer/.env','public/index.php','modules/OpenSimAcarsServer/release.json'] as $path) {
     expect(!AcarsRelease::allowed($path),'Unsafe path accepted');
 }
 $bad=$next['manifest']; $bad['zip_sha256']=str_repeat('0',64);

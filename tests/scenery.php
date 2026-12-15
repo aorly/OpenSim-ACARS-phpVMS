@@ -1,6 +1,6 @@
 <?php
 require $argv[1] ?? throw new RuntimeException('Pass the phpVMS vendor/autoload.php path');
-require __DIR__.'/../modules/JetsGoAcars/Services/AcarsSceneryInventory.php';
+require __DIR__.'/../modules/OpenSimAcarsServer/Services/AcarsSceneryInventory.php';
 $app = new Illuminate\Container\Container;
 Illuminate\Container\Container::setInstance($app);
 Illuminate\Support\Facades\Facade::setFacadeApplication($app);
@@ -10,7 +10,7 @@ $db->setAsGlobal();
 $app->instance('db', $db->getDatabaseManager());
 $app->instance('db.schema', $db->schema());
 function check($ok,$label){if(!$ok)throw new RuntimeException($label);}
-$svc=new Modules\JetsGoAcars\Services\AcarsSceneryInventory;
+$svc=new Modules\OpenSimAcarsServer\Services\AcarsSceneryInventory;
 check(!$svc->read(1)['available'],'Missing tables');
 $db->schema()->create('airports',function($t){$t->string('icao');$t->string('name');$t->string('country')->nullable();});
 $db->schema()->create('jgo_acars_pilot_scenery',function($t){$t->integer('user_id');$t->string('simulator');$t->string('icao');$t->string('tier');});
@@ -30,5 +30,5 @@ check($svc->read(1,['simulator'=>'empty'])['total']===0,'Successful empty scan')
 check($svc->read(1,['page'=>999])['page']===2,'Page clamped');
 echo "PASS scenery: missing tables, owner isolation, simulator selection, empty/stale scans, name search, literal wildcards and pagination\n";
 $compiler=new Illuminate\View\Compilers\BladeCompiler(new Illuminate\Filesystem\Filesystem,sys_get_temp_dir());
-foreach(['modules/JetsGoAcars/Resources/views/partials/scenery-tab.blade.php','modules/JetsGoAcars/Resources/views/partials/scenery-link.blade.php'] as $file) token_get_all($compiler->compileString(file_get_contents(__DIR__.'/../'.$file)),TOKEN_PARSE);
+foreach(['modules/OpenSimAcarsServer/Resources/views/partials/scenery-tab.blade.php','modules/OpenSimAcarsServer/Resources/views/partials/scenery-link.blade.php'] as $file) token_get_all($compiler->compileString(file_get_contents(__DIR__.'/../'.$file)),TOKEN_PARSE);
 echo "PASS Blade syntax\n";
