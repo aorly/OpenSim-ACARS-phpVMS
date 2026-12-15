@@ -40,7 +40,7 @@ This folder change is a manual upgrade. Test it on a copy of the airline first.
 1. Finish active flights and any pending updates. Back up the entire installation, database and storage. Save the original module status file and signed release metadata.
 2. Enter maintenance mode, pause scheduled jobs and disable the old module. Move its folder outside the application's modules directory. Do not copy the new package into the old folder. Keep the Suite's OpenSimAcars module disabled.
 3. Follow the installation steps below. Replace only the old module entry in modules_statuses.json if managing it manually. Update custom PHP imports to Modules\OpenSimAcarsServer and rebuild Composer autoload files if using an optimized classmap.
-4. Keep existing database tables, migration history, configuration keys, storage, route names and public assets. Existing API and admin URLs stay unchanged. Never roll back migrations for a folder rename.
+4. Keep existing database tables, migration history, configuration keys, storage, route names and public assets. API URLs stay unchanged. Existing admin bookmarks redirect to `/admin/opensim-acars-server`. Never roll back migrations for a folder rename.
 5. Verify the admin page and test a flight before resuming jobs and reopening the site. For managed updates use a new matching signed package and manifest. Old manifests refer to the old folder and cannot be reused.
 
 ## Installation
@@ -55,7 +55,7 @@ php artisan migrate --path=modules/OpenSimAcarsServer/Database/Migrations --forc
 php artisan optimize:clear
 ```
 
-5. Sign in as an administrator and visit `/admin/jetsgo-acars`. Review the flight-rule library and intended scoring policy before enabling rules.
+5. Sign in as an administrator and visit `/admin/opensim-acars-server`. Review the flight-rule library and intended scoring policy before enabling rules.
 6. Connect the desktop client using the website URL and a pilot API key. Verify dispatch, recording and report submission using a test pilot.
 
 The admin page also provides an installation action for module tables. Migrations contain destructive rollback methods, so restore a verified backup when recovering an installation with flight history.

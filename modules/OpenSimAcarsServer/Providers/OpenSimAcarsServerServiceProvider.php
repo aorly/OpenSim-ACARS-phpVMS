@@ -83,26 +83,33 @@ class OpenSimAcarsServerServiceProvider extends ServiceProvider
                 Route::post('/navigraph/disconnect', [AcarsNavigraphController::class, 'disconnect'])->name('navigraph.disconnect');
             });
 
-        Route::middleware(['web', 'auth', 'role:admin', AcarsMaintenanceMiddleware::class])
+        // Keep existing forms working. Named links and new forms use the canonical URL.
+        $adminRoutes = static function () {
+            Route::get('/', [AcarsAdminController::class, 'index'])->name('index');
+            Route::post('/updates/check', [AcarsManagementController::class, 'check'])->middleware('throttle:6,1')->name('updates.check');
+            Route::post('/updates/install', [AcarsManagementController::class, 'install'])->middleware('throttle:2,1')->name('updates.install');
+            Route::post('/updates/rollback', [AcarsManagementController::class, 'rollback'])->middleware('throttle:2,1')->name('updates.rollback');
+            Route::post('/install', [AcarsAdminController::class, 'install'])->name('install');
+            Route::get('/rules/export', [AcarsAdminController::class, 'exportRules'])->name('rules.export');
+            Route::post('/briefings/reconcile', [AcarsAdminController::class, 'reconcileBriefings'])->name('briefings.reconcile');
+            Route::post('/rules/seed', [AcarsAdminController::class, 'seedDefaults'])->name('rules.seed');
+            Route::post('/rules', [AcarsAdminController::class, 'storeRule'])->name('rules.store');
+            Route::post('/rules/{rule}/toggle', [AcarsAdminController::class, 'toggleRule'])->name('rules.toggle');
+            Route::delete('/rules/{rule}', [AcarsAdminController::class, 'deleteRule'])->name('rules.delete');
+            Route::post('/branding', [AcarsAdminController::class, 'saveBranding'])->name('branding.save');
+            Route::post('/discord', [AcarsAdminController::class, 'saveDiscord'])->name('discord.save');
+        };
+        $adminMiddleware = ['web', 'auth', 'role:admin', AcarsMaintenanceMiddleware::class];
+        Route::middleware($adminMiddleware)
             ->prefix('admin/jetsgo-acars')
+            ->name('legacy.jetsgoacars.admin.')
+            ->group($adminRoutes);
+        Route::middleware($adminMiddleware)
+            ->prefix('admin/opensim-acars-server')
             ->name('jetsgoacars.admin.')
-            ->group(function () {
-                Route::get('/', [AcarsAdminController::class, 'index'])->name('index');
-                Route::post('/updates/check', [AcarsManagementController::class, 'check'])->middleware('throttle:6,1')->name('updates.check');
-                Route::post('/updates/install', [AcarsManagementController::class, 'install'])->middleware('throttle:2,1')->name('updates.install');
-                Route::post('/updates/rollback', [AcarsManagementController::class, 'rollback'])->middleware('throttle:2,1')->name('updates.rollback');
-                Route::post('/install', [AcarsAdminController::class, 'install'])->name('install');
-                Route::get('/rules/export', [AcarsAdminController::class, 'exportRules'])->name('rules.export');
-                Route::post('/briefings/reconcile', [AcarsAdminController::class, 'reconcileBriefings'])->name('briefings.reconcile');
-                Route::post('/rules/seed', [AcarsAdminController::class, 'seedDefaults'])->name('rules.seed');
-                Route::post('/rules', [AcarsAdminController::class, 'storeRule'])->name('rules.store');
-                Route::post('/rules/{rule}/toggle', [AcarsAdminController::class, 'toggleRule'])->name('rules.toggle');
-                Route::delete('/rules/{rule}', [AcarsAdminController::class, 'deleteRule'])->name('rules.delete');
-                Route::post('/branding', [AcarsAdminController::class, 'saveBranding'])->name('branding.save');
-                Route::post('/discord', [AcarsAdminController::class, 'saveDiscord'])->name('discord.save');
-            });
+            ->group($adminRoutes);
 
         app(ModuleService::class)->addFrontendLink('My scenery', '/acars/profile/scenery', 'bi bi-map', true);
-        app(ModuleService::class)->addAdminLink('OpenSim ACARS', '/admin/jetsgo-acars', 'pe-7s-radio');
+        app(ModuleService::class)->addAdminLink('OpenSim ACARS', '/admin/opensim-acars-server', 'pe-7s-radio');
     }
 }

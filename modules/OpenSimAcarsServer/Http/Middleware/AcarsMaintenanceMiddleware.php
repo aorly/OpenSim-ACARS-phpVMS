@@ -10,7 +10,15 @@ class AcarsMaintenanceMiddleware
 {
     public function handle(Request $request, Closure $next)
     {
-        if ($request->routeIs('jetsgoacars.admin.updates.install', 'jetsgoacars.admin.updates.rollback')) {
+        if ($request->routeIs('legacy.jetsgoacars.admin.index')) {
+            return redirect()->route('jetsgoacars.admin.index', $request->query());
+        }
+        if ($request->routeIs(
+            'jetsgoacars.admin.updates.install',
+            'jetsgoacars.admin.updates.rollback',
+            'legacy.jetsgoacars.admin.updates.install',
+            'legacy.jetsgoacars.admin.updates.rollback'
+        )) {
             return $next($request);
         }
         $store = app(AcarsManagementStore::class);
