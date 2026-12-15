@@ -14,13 +14,13 @@ The desktop client is maintained in [OpenSim-Acars](https://github.com/aorly/Ope
 
 ## Status
 
-This repository contains the module extracted from the airline installation on 11 December 2026, including the branding manager and reorganized admin navigation. The internal module name remains `JetsGoAcars`, with its existing namespaces, database tables and API routes, so existing installations can upgrade in place.
+This repository contains the module extracted from the airline installation on 11 December 2026, including the branding manager and reorganized admin navigation. The standalone module is now named `OpenSimAcarsServer`. Its PHP namespace is `Modules\OpenSimAcarsServer`. The Suite module `OpenSimAcars` is separate and uses the same flight endpoints.
 
 The initial extraction has been syntax checked. Installation on a clean upstream phpVMS instance still needs verification. Some features use airline-specific phpVMS customizations and the optional AiracManager integration.
 
 ## Contents
 
-- `modules/JetsGoAcars` contains controllers, services, migrations, rule templates and Blade views.
+- `modules/OpenSimAcarsServer` contains controllers, services, migrations, rule templates and Blade views.
 - `public/jetsgo/css/acars-rule-manager.css` styles the rule manager.
 - `public/jetsgo/js/acars-rule-manager.js` powers rule editing and validation.
 
@@ -33,15 +33,25 @@ The initial extraction has been syntax checked. Installation on a clean upstream
 
 The module uses phpVMS models, enum values, authentication middleware and `PirepService`. Its views use the host's `admin.app` and pilot `app` layouts. Validate these contracts before deploying to another airline.
 
+## Upgrading from JetsGoAcars
+
+This folder change is a manual upgrade. Test it on a copy of the airline first.
+
+1. Finish active flights and any pending updates. Back up the entire installation, database and storage. Save the original module status file and signed release metadata.
+2. Enter maintenance mode, pause scheduled jobs and disable the old module. Move its folder outside the application's modules directory. Do not copy the new package into the old folder. Keep the Suite's OpenSimAcars module disabled.
+3. Follow the installation steps below. Replace only the old module entry in modules_statuses.json if managing it manually. Update custom PHP imports to Modules\OpenSimAcarsServer and rebuild Composer autoload files if using an optimized classmap.
+4. Keep existing database tables, migration history, configuration keys, storage, route names and public assets. Existing API and admin URLs stay unchanged. Never roll back migrations for a folder rename.
+5. Verify the admin page and test a flight before resuming jobs and reopening the site. For managed updates use a new matching signed package and manifest. Old manifests refer to the old folder and cannot be reused.
+
 ## Installation
 
 1. Back up the website, database and Laravel storage. Test installation in staging.
-2. Copy the contents of `modules/` and `public/` into the corresponding directories in your phpVMS application. Keep the directory name `JetsGoAcars`.
-3. Enable `JetsGoAcars` through your installation's module-management mechanism. Preserve other entries in `modules_statuses.json` if managing that file directly.
+2. Copy the contents of `modules/` and `public/` into the corresponding directories in your phpVMS application. Keep the directory name `OpenSimAcarsServer`.
+3. Enable `OpenSimAcarsServer` through your installation's module-management mechanism. Preserve other entries in `modules_statuses.json` if managing that file directly.
 4. Run these commands from the phpVMS application root with the site's PHP executable.
 
 ```sh
-php artisan migrate --path=modules/JetsGoAcars/Database/Migrations --force
+php artisan migrate --path=modules/OpenSimAcarsServer/Database/Migrations --force
 php artisan optimize:clear
 ```
 
@@ -63,7 +73,7 @@ Branding is stored in `storage/app/jetsgo-acars/branding.json`. Back up this fil
 
 ## Configuration and integrations
 
-Defaults and environment-variable names are in `modules/JetsGoAcars/Config/config.php`.
+Defaults and environment-variable names are in `modules/OpenSimAcarsServer/Config/config.php`.
 
 | Integration | Configuration |
 | --- | --- |
@@ -123,7 +133,7 @@ The Overview, Recordings and Updates sections provide client contact receipts, r
 
 ### First installation from a release
 
-Download both `acars-module.zip` and `acars-release.json` from the same GitHub release. Deploy the ZIP into the phpVMS root and place the signed JSON at `modules/JetsGoAcars/release.json`. This is the baseline the updater uses to detect local modifications. Install migrations as described above.
+Download both `acars-module.zip` and `acars-release.json` from the same GitHub release. Deploy the ZIP into the phpVMS root and place the signed JSON at `modules/OpenSimAcarsServer/release.json`. This is the baseline the updater uses to detect local modifications. Install migrations as described above.
 
 ### Creating a signed release
 

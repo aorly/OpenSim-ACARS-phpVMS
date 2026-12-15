@@ -9,7 +9,7 @@ $root = realpath($argv[1]);
 if (!$root || !is_file($root.'/artisan')) {
     throw new RuntimeException('Choose the phpVMS application root.');
 }
-require __DIR__.'/../modules/JetsGoAcars/Services/AcarsRelease.php';
+require __DIR__.'/../modules/OpenSimAcarsServer/Services/AcarsRelease.php';
 $state = $root.'/storage/app/jetsgo-acars/management';
 $lock = fopen($state.'/installation.lock', 'c');
 if (!$lock || !flock($lock, LOCK_EX | LOCK_NB)) {
@@ -21,7 +21,7 @@ if (!in_array($receipt['status'] ?? '', ['installing','recovery_required'], true
 }
 $restore = [];
 foreach ($receipt['files'] as $name => $hashes) {
-    if (!Modules\JetsGoAcars\Services\AcarsRelease::allowed($name) && $name !== 'modules/JetsGoAcars/release.json') {
+    if (!Modules\OpenSimAcarsServer\Services\AcarsRelease::allowed($name) && $name !== 'modules/OpenSimAcarsServer/release.json') {
         throw new RuntimeException('Invalid recovery path.');
     }
     $target = $root;

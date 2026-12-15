@@ -1,0 +1,15 @@
+{
+    "name": "OpenSimAcarsServer",
+    "alias": "opensimacarsserver",
+    "version": "0.1.0",
+    "description": "OpenSim ACARS v1 API, server-driven flight rules, high-detail phase telemetry, pilot scenery sync, and dual-mode Discord hooks",
+    "keywords": ["opensim", "acars", "telemetry", "rules", "discord"],
+    "active": 1,
+    "order": 25,
+    "providers": [
+        "Modules\\OpenSimAcarsServer\\Providers\\OpenSimAcarsServerServiceProvider"
+    ],
+    "aliases": {},
+    "files": [],
+    "requires": []
+}

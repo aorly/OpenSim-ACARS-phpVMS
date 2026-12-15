@@ -17,4 +17,4 @@ bootstrap/cache/
 .DS_Store
 Thumbs.db
 dist/
-modules/JetsGoAcars/release.json
+modules/OpenSimAcarsServer/release.json
