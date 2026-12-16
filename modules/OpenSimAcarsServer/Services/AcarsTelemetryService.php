@@ -102,7 +102,10 @@ class AcarsTelemetryService
         $acars->save();
 
         $pirep->status = $this->mapPhaseToStatus((string) ($payload['phase'] ?? 'enroute'));
-        $pirep->distance = (float) ($payload['distance_flown_nm'] ?? $pirep->distance ?? 0);
+        // phpVMS casts distance to a unit object. Leave it untouched when omitted.
+        if (isset($payload['distance_flown_nm'])) {
+            $pirep->distance = (float) $payload['distance_flown_nm'];
+        }
         $pirep->save();
 
         if ($pirep->status !== $prevStatus) {
@@ -159,7 +162,6 @@ class AcarsTelemetryService
         $flightMinutes = max(1, (int) round(((int) ($summary['flight_time_sec'] ?? 0)) / 60));
         $attrs = [
             'flight_time' => $flightMinutes,
-            'distance' => (float) ($summary['distance_nm'] ?? $pirep->distance ?? 0),
             'fuel_used' => (float) ($summary['fuel_used_kg'] ?? 0),
             'landing_rate' => isset($landing['touchdown_vs_fpm']) && $landing['touchdown_vs_fpm'] !== null
                 ? (float) $landing['touchdown_vs_fpm']
@@ -168,6 +170,10 @@ class AcarsTelemetryService
             'notes' => $summary['pilot_comment'] ?? $pirep->notes,
             'block_on_time' => !empty($oooi['in_utc']) ? Carbon::parse($oooi['in_utc']) : Carbon::now('UTC'),
         ];
+
+        if (isset($summary['distance_nm'])) {
+            $attrs['distance'] = (float) $summary['distance_nm'];
+        }
 
         $pirep = $this->pirepService->file($pirep, $attrs);
 
